@@ -10,6 +10,38 @@ export interface DriveSession {
   expiresAt: number;
 }
 
+export type DriveAuthPrompt = '' | 'none' | 'consent' | 'select_account';
+
+export interface DriveAuthOptions {
+  prompt?: DriveAuthPrompt;
+}
+
+export class GoogleAuthError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'GoogleAuthError';
+    this.code = code;
+  }
+}
+
+const SILENT_AUTH_FAILURE_CODES = new Set([
+  'interaction_required',
+  'login_required',
+  'access_denied',
+  'popup_closed',
+  'popup_failed_to_open',
+  'unknown',
+]);
+
+export function isSilentAuthFailure(error: unknown): boolean {
+  return (
+    error instanceof GoogleAuthError &&
+    SILENT_AUTH_FAILURE_CODES.has(error.code)
+  );
+}
+
 export function isGoogleIdentityAvailable(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -87,6 +119,8 @@ function describeOAuthError(code: string, detail?: string): string {
       return 'El navegador ha bloqueado la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.';
     case 'interaction_required':
       return 'Google necesita que vuelvas a autorizar el acceso a Drive.';
+    case 'login_required':
+      return 'Tu sesión de Google ha caducado. Vuelve a iniciar sesión para conectar con Drive.';
     default:
       return (
         detail ||
@@ -97,6 +131,7 @@ function describeOAuthError(code: string, detail?: string): string {
 
 export async function requestDriveAccessToken(
   clientId: string,
+  options: DriveAuthOptions = {},
 ): Promise<DriveSession> {
   await loadGoogleIdentityServices();
 
@@ -109,7 +144,7 @@ export async function requestDriveAccessToken(
   return new Promise<DriveSession>((resolve, reject) => {
     let settled = false;
 
-    const client = oauth2.initTokenClient({
+    const config: GoogleTokenClientConfig = {
       client_id: clientId,
       scope: DRIVE_SCOPE,
       callback: (response) => {
@@ -121,7 +156,8 @@ export async function requestDriveAccessToken(
 
         if (response.error) {
           reject(
-            new Error(
+            new GoogleAuthError(
+              response.error,
               describeOAuthError(response.error, response.error_description),
             ),
           );
@@ -129,7 +165,12 @@ export async function requestDriveAccessToken(
         }
 
         if (!response.access_token) {
-          reject(new Error('Google no devolvió un token de acceso.'));
+          reject(
+            new GoogleAuthError(
+              'unknown',
+              'Google no devolvió un token de acceso.',
+            ),
+          );
           return;
         }
 
@@ -148,9 +189,20 @@ export async function requestDriveAccessToken(
         }
 
         settled = true;
-        reject(new Error(describeOAuthError(error.type, error.message)));
+        reject(
+          new GoogleAuthError(
+            error.type,
+            describeOAuthError(error.type, error.message),
+          ),
+        );
       },
-    });
+    };
+
+    if (options.prompt !== undefined) {
+      config.prompt = options.prompt;
+    }
+
+    const client = oauth2.initTokenClient(config);
 
     try {
       client.requestAccessToken();
@@ -159,7 +211,10 @@ export async function requestDriveAccessToken(
       reject(
         failure instanceof Error
           ? failure
-          : new Error('No se pudo abrir la ventana de conexión con Google.'),
+          : new GoogleAuthError(
+              'unknown',
+              'No se pudo abrir la ventana de conexión con Google.',
+            ),
       );
     }
   });

@@ -87,9 +87,18 @@ No se necesita Client Secret. El scope solicitado es `https://www.googleapis.com
   - si no existe, se sube la información local como archivo nuevo.
 - **Conflictos**: si el archivo de Drive y los datos locales son distintos, se muestra un diálogo para elegir entre descargar Drive o subir los locales. Antes de descargar se guarda una copia de los datos locales en `localStorage`.
 - **Cada cambio**: se guarda primero en `localStorage` y, tras ~1,5 s, se sube el JSON completo a Drive. Si llegan más cambios mientras se sube, se encola la última versión.
-- **Token**: se mantiene solo en memoria y dura aproximadamente una hora. Cuando caduca, la app pide reconectar con un clic. No se guarda en `localStorage`.
+- **Token**: se guarda en `sessionStorage` mientras dura (~1 hora). Al recargar la app se reutiliza; si ha caducado, se intenta reconectar en silencio con `prompt: 'none'`. Si Google exige interacción, aparece el botón *Reconectar*. Al desconectar o recibir un 401 se borra.
 - **Botones manuales**: *Guardar ahora* fuerza la subida; *Traer de Drive* descarga y, si hay diferencias, vuelve a preguntar; *Desconectar* revoca el token y deja de sincronizar.
 - **Varios dispositivos**: no hay merge automático. Al conectar manda el diálogo de conflicto y, mientras ambos estén conectados, gana el último cambio subido.
+
+### Conexión automática
+
+- La primera vez hay que pulsar *Conectar con Google Drive* y dar consentimiento.
+- En recargas dentro de la misma pestaña se reutiliza el token de `sessionStorage`.
+- En una pestaña nueva, o cuando el token ha caducado, se intenta una reconexión silenciosa (`prompt: 'none'`). Si la sesión de Google y el consentimiento siguen activos, no se muestra ninguna ventana.
+- Si Google requiere interacción (sesión cerrada, permiso revocado, popup bloqueado), la app muestra el aviso y el botón *Reconectar*.
+
+> Google Identity Services no emite refresh tokens para SPAs. Por eso la autoconexión es *best-effort*: para garantizar que nunca vuelva a pedir interacción después del primer consentimiento haría falta un backend (por ejemplo, un Worker de Cloudflare) que guarde un refresh token y lo canjee por access tokens.
 
 ## Datos y persistencia
 
@@ -99,6 +108,10 @@ Claves de `localStorage`:
 - `myfishtank:drive:v1`: metadatos de sincronización (`fileId`, última sincronización, si estaba conectado y cambios pendientes).
 - `myfishtank:drive:backup:<timestamp>`: copia local previa a reemplazar datos por los de Drive.
 - `myfishtank:data:corrupt:<timestamp>`: copia de un JSON local inválido.
+
+Clave de `sessionStorage`:
+
+- `myfishtank:drive:session:v1`: access token y fecha de caducidad. Se borra al desconectar, al caducar o ante un 401.
 
 Formato de `myfishtank:data:v1`:
 
@@ -137,7 +150,7 @@ Formato de `myfishtank:data:v1`:
 ### Limitaciones
 
 - El archivo de Drive es JSON legible, no cifrado.
-- El token de Google no se renueva en segundo plano: al caducar hay que pulsar *Reconectar*.
+- Google Identity Services no emite refresh tokens para SPAs: al caducar el token se intenta una reconexión silenciosa y, si Google exige interacción, hay que pulsar *Reconectar*.
 - Si el navegador bloquea las ventanas emergentes, el consentimiento de Google no se abrirá.
 
 ## Estructura
@@ -145,7 +158,7 @@ Formato de `myfishtank:data:v1`:
 ```
 src/
   components/      Layout, formularios, gráficas, Drive (panel, indicador y diálogo)
-  lib/             Formato, validación, almacenamiento, IDs, cliente de Drive e identidad
+  lib/             Formato, validación, almacenamiento, IDs, cliente de Drive, identidad y sesión
   pages/           Inicio, acuarios, detalle y formulario de lectura
   store/           Contexto global, reducer, selectores y sincronización con Drive
   types.ts         Modelo de datos

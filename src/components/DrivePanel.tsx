@@ -12,7 +12,7 @@ const STATUS_LABELS: Record<DriveStatus, string> = {
   downloading: 'Descargando…',
   syncing: 'Guardando…',
   synced: 'Al día',
-  'needs-auth': 'Sesión caducada',
+  'needs-auth': 'Reconexión necesaria',
   error: 'Error',
 };
 
@@ -70,7 +70,8 @@ export function DrivePanel() {
           <p className="muted">
             Guarda tus acuarios y lecturas en tu Google Drive. Al conectar se
             descargan los datos existentes y, desde ese momento, cada cambio se
-            sube automáticamente. Este navegador sigue actuando como caché.
+            sube automáticamente. La app intentará reconectarse sola al abrirse;
+            este navegador sigue actuando como caché.
           </p>
         </div>
         <span
@@ -87,6 +88,13 @@ export function DrivePanel() {
           Falta configurar <code>VITE_GOOGLE_CLIENT_ID</code>. Añade tu Client
           ID de Google Cloud en un archivo <code>.env.local</code> y vuelve a
           compilar la aplicación.
+        </div>
+      )}
+
+      {status === 'needs-auth' && !error && (
+        <div className="banner banner-warning" role="status">
+          No se ha podido reconectar automáticamente con Google Drive. Pulsa
+          «Reconectar» para renovar el acceso.
         </div>
       )}
 

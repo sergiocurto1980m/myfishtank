@@ -27,11 +27,17 @@ import {
   type DriveMeta,
 } from '../lib/driveMeta';
 import {
+  isSilentAuthFailure,
   loadGoogleIdentityServices,
   requestDriveAccessToken,
   revokeDriveAccessToken,
   type DriveSession,
 } from '../lib/googleIdentity';
+import {
+  clearDriveSession,
+  loadDriveSession,
+  saveDriveSession,
+} from '../lib/driveSession';
 import { DriveConflictDialog } from '../components/DriveConflictDialog';
 
 const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim();
@@ -94,16 +100,22 @@ function conflictInfo(
 export function DriveSyncProvider({ children }: { children: ReactNode }) {
   const { data, replaceData } = useAppData();
   const [meta, setMeta] = useState<DriveMeta>(loadDriveMeta);
-  const [session, setSession] = useState<DriveSession | null>(null);
+  const [session, setSession] = useState<DriveSession | null>(() =>
+    meta.wasConnected ? loadDriveSession() : null,
+  );
   const [status, setStatus] = useState<DriveStatus>(() =>
-    meta.wasConnected ? 'needs-auth' : 'disconnected',
+    session || (meta.wasConnected && CLIENT_ID)
+      ? 'connecting'
+      : meta.wasConnected
+        ? 'needs-auth'
+        : 'disconnected',
   );
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [conflict, setConflict] = useState<DriveConflictInfo | null>(null);
 
   const metaRef = useRef(meta);
-  const sessionRef = useRef<DriveSession | null>(null);
+  const sessionRef = useRef<DriveSession | null>(session);
   const statusRef = useRef(status);
   const dataRef = useRef(data);
   const lastObservedRef = useRef(canonicalizeAppData(data));
@@ -112,6 +124,7 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
   const uploadingRef = useRef(false);
   const pendingRef = useRef(false);
   const mountedRef = useRef(true);
+  const autoConnectAttemptedRef = useRef(false);
   const conflictResolveRef = useRef<
     ((choice: DriveConflictChoice) => void) | null
   >(null);
@@ -127,6 +140,12 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
 
   const commitSession = useCallback((next: DriveSession | null) => {
     sessionRef.current = next;
+
+    if (next) {
+      saveDriveSession(next);
+    } else {
+      clearDriveSession();
+    }
 
     if (mountedRef.current) {
       setSession(next);
@@ -437,34 +456,8 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
     scheduleUpload();
   }, [data, commitMeta, commitStatus, scheduleUpload]);
 
-  const connect = useCallback(async () => {
-    if (!CLIENT_ID) {
-      if (mountedRef.current) {
-        setError(
-          'Falta configurar VITE_GOOGLE_CLIENT_ID para conectar con Google Drive.',
-        );
-      }
-
-      return;
-    }
-
-    if (
-      statusRef.current === 'connecting' ||
-      statusRef.current === 'downloading'
-    ) {
-      return;
-    }
-
-    clearError();
-
-    if (mountedRef.current) {
-      setNotice(null);
-    }
-
-    commitStatus('connecting');
-
-    try {
-      const nextSession = await requestDriveAccessToken(CLIENT_ID);
+  const runPostAuth = useCallback(
+    async (nextSession: DriveSession) => {
       commitSession(nextSession);
       commitStatus('downloading');
 
@@ -554,18 +547,118 @@ export function DriveSyncProvider({ children }: { children: ReactNode }) {
       });
       commitStatus('synced');
       showNotice('Tus datos locales se han subido a Google Drive.');
+    },
+    [
+      applyRemoteData,
+      askConflict,
+      commitMeta,
+      commitSession,
+      commitStatus,
+      showNotice,
+    ],
+  );
+
+  const connect = useCallback(async () => {
+    if (!CLIENT_ID) {
+      if (mountedRef.current) {
+        setError(
+          'Falta configurar VITE_GOOGLE_CLIENT_ID para conectar con Google Drive.',
+        );
+      }
+
+      return;
+    }
+
+    if (
+      statusRef.current === 'connecting' ||
+      statusRef.current === 'downloading'
+    ) {
+      return;
+    }
+
+    clearError();
+
+    if (mountedRef.current) {
+      setNotice(null);
+    }
+
+    commitStatus('connecting');
+
+    try {
+      const nextSession = await requestDriveAccessToken(CLIENT_ID, {
+        prompt: metaRef.current.wasConnected ? '' : 'select_account',
+      });
+      await runPostAuth(nextSession);
     } catch (failure) {
       handleDriveFailure(failure, 'No se pudo conectar con Google Drive.');
     }
+  }, [clearError, commitStatus, handleDriveFailure, runPostAuth]);
+
+  const autoConnect = useCallback(async () => {
+    if (!CLIENT_ID || !metaRef.current.wasConnected) {
+      return;
+    }
+
+    commitStatus('connecting');
+
+    try {
+      const nextSession = await requestDriveAccessToken(CLIENT_ID, {
+        prompt: 'none',
+      });
+      await runPostAuth(nextSession);
+    } catch (failure) {
+      if (isSilentAuthFailure(failure)) {
+        commitStatus('needs-auth');
+
+        if (mountedRef.current) {
+          setError(null);
+        }
+
+        return;
+      }
+
+      handleDriveFailure(
+        failure,
+        'No se pudo reconectar automáticamente con Google Drive.',
+      );
+    }
+  }, [commitStatus, handleDriveFailure, runPostAuth]);
+
+  useEffect(() => {
+    if (autoConnectAttemptedRef.current) {
+      return;
+    }
+
+    autoConnectAttemptedRef.current = true;
+
+    if (!metaRef.current.wasConnected) {
+      clearDriveSession();
+      return;
+    }
+
+    const storedSession = sessionRef.current;
+
+    if (
+      storedSession &&
+      storedSession.expiresAt - TOKEN_EXPIRY_MARGIN_MS > Date.now()
+    ) {
+      void runPostAuth(storedSession).catch((failure) => {
+        handleDriveFailure(failure, 'No se pudo sincronizar con Google Drive.');
+      });
+      return;
+    }
+
+    if (!CLIENT_ID) {
+      commitStatus('needs-auth');
+      return;
+    }
+
+    void autoConnect();
   }, [
-    applyRemoteData,
-    askConflict,
-    clearError,
-    commitMeta,
-    commitSession,
+    autoConnect,
     commitStatus,
     handleDriveFailure,
-    showNotice,
+    runPostAuth,
   ]);
 
   const disconnect = useCallback(() => {
