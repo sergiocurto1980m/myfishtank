@@ -41,7 +41,8 @@ export function HomePage() {
           <h2>Empieza creando tu primer acuario</h2>
           <p>
             Ponle un nombre y después añade lecturas con la fecha y la hora en
-            que las hagas. Todo quedará guardado en este navegador.
+            que las hagas. Todo quedará guardado en este navegador y podrás
+            sincronizarlo con Google Drive desde Acuarios.
           </p>
           <Link to="/acuarios" className="btn btn-primary">
             Crear mi primer acuario

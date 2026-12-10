@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAppData } from '../store/AppStore';
+import { useDriveSync } from '../store/DriveSync';
+import { DriveIndicator } from './DriveIndicator';
 
 function FishLogo() {
   return (
@@ -28,7 +30,10 @@ function FishLogo() {
 
 export function Layout() {
   const { storageWarning, saveError } = useAppData();
+  const { isConnected, configured, error: driveError } = useDriveSync();
   const location = useLocation();
+  const showDriveBanner =
+    Boolean(driveError) && location.pathname !== '/acuarios';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -45,25 +50,28 @@ export function Layout() {
             </span>
           </Link>
 
-          <nav className="site-nav" aria-label="Navegación principal">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `nav-link${isActive ? ' active' : ''}`
-              }
-            >
-              Inicio
-            </NavLink>
-            <NavLink
-              to="/acuarios"
-              className={({ isActive }) =>
-                `nav-link${isActive ? ' active' : ''}`
-              }
-            >
-              Acuarios
-            </NavLink>
-          </nav>
+          <div className="header-nav-group">
+            <nav className="site-nav" aria-label="Navegación principal">
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) =>
+                  `nav-link${isActive ? ' active' : ''}`
+                }
+              >
+                Inicio
+              </NavLink>
+              <NavLink
+                to="/acuarios"
+                className={({ isActive }) =>
+                  `nav-link${isActive ? ' active' : ''}`
+                }
+              >
+                Acuarios
+              </NavLink>
+            </nav>
+            <DriveIndicator />
+          </div>
         </div>
       </header>
 
@@ -79,6 +87,11 @@ export function Layout() {
               {saveError}
             </div>
           )}
+          {showDriveBanner && (
+            <div className="banner banner-error" role="alert">
+              {driveError}
+            </div>
+          )}
           <Outlet />
         </div>
       </main>
@@ -86,8 +99,12 @@ export function Layout() {
       <footer className="site-footer">
         <div className="container">
           <p>
-            Tus datos se guardan únicamente en este navegador. Exporta una copia
-            de vez en cuando.
+            Tus datos se guardan en este navegador
+            {isConnected
+              ? ' y se sincronizan con tu Google Drive.'
+              : configured
+                ? '. Conecta Google Drive desde Acuarios para tener una copia en la nube.'
+                : '. Exporta una copia de vez en cuando.'}
           </p>
         </div>
       </footer>

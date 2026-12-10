@@ -12,6 +12,7 @@ import {
 } from '../lib/storage';
 import { formatDate, formatDateTime } from '../lib/format';
 import { AquariumNameEditor } from '../components/AquariumNameEditor';
+import { DrivePanel } from '../components/DrivePanel';
 
 interface Feedback {
   type: 'success' | 'error';
@@ -251,9 +252,10 @@ export function AquariumsPage() {
           <p className="eyebrow">Datos</p>
           <h2>Copia de seguridad</h2>
           <p className="muted">
-            Los datos viven solo en este navegador. Exporta un JSON para
-            guardarlos o llevarlos a otro dispositivo, o importa una copia
-            existente.
+            Los datos se guardan en este navegador como caché. Exporta un JSON
+            para llevarlos a otro dispositivo o importa una copia existente; si
+            conectas Google Drive, tendrás además una copia automática en la
+            nube.
           </p>
         </div>
         <div className="data-actions">
@@ -286,6 +288,8 @@ export function AquariumsPage() {
           />
         </div>
       </section>
+
+      <DrivePanel />
     </>
   );
 }

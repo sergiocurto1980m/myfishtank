@@ -990,6 +990,297 @@ tbody tr:hover {
   gap: 0.6rem;
 }
 
+/* Google Drive */
+
+.header-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.drive-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid rgba(126, 200, 227, 0.12);
+  border-radius: 999px;
+  background: rgba(4, 15, 23, 0.5);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.drive-indicator:hover {
+  color: var(--text);
+  background: rgba(53, 200, 232, 0.07);
+  border-color: var(--border-strong);
+}
+
+.drive-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.drive-indicator-success {
+  border-color: rgba(52, 211, 153, 0.3);
+  background: rgba(52, 211, 153, 0.08);
+  color: #bbf7d0;
+}
+
+.drive-indicator-success .drive-dot {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12);
+}
+
+.drive-indicator-info {
+  border-color: rgba(53, 200, 232, 0.3);
+  background: rgba(53, 200, 232, 0.08);
+  color: #b9e9f4;
+}
+
+.drive-indicator-info .drive-dot {
+  background: var(--accent);
+  animation: drive-pulse 1.2s ease-in-out infinite;
+}
+
+.drive-indicator-warning {
+  border-color: rgba(251, 191, 36, 0.32);
+  background: rgba(251, 191, 36, 0.08);
+  color: #fde68a;
+}
+
+.drive-indicator-warning .drive-dot {
+  background: var(--warning);
+}
+
+.drive-indicator-danger {
+  border-color: rgba(251, 113, 133, 0.34);
+  background: rgba(251, 113, 133, 0.1);
+  color: #fecdd3;
+}
+
+.drive-indicator-danger .drive-dot {
+  background: var(--danger);
+}
+
+@keyframes drive-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.drive-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 1.5rem;
+}
+
+.drive-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.drive-panel h2 {
+  margin: 0.25rem 0 0.35rem;
+  font-size: 1.28rem;
+}
+
+.drive-panel .muted {
+  max-width: 68ch;
+}
+
+.drive-panel .banner {
+  margin-bottom: 0;
+}
+
+.drive-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.drive-status-muted {
+  color: var(--text-muted);
+}
+
+.drive-status-success {
+  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(52, 211, 153, 0.09);
+  color: #bbf7d0;
+}
+
+.drive-status-success .drive-dot {
+  background: var(--success);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.12);
+}
+
+.drive-status-info {
+  border-color: rgba(53, 200, 232, 0.32);
+  background: rgba(53, 200, 232, 0.08);
+  color: #b9e9f4;
+}
+
+.drive-status-info .drive-dot {
+  background: var(--accent);
+  animation: drive-pulse 1.2s ease-in-out infinite;
+}
+
+.drive-status-warning {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.09);
+  color: #fde68a;
+}
+
+.drive-status-warning .drive-dot {
+  background: var(--warning);
+}
+
+.drive-status-danger {
+  border-color: rgba(251, 113, 133, 0.38);
+  background: rgba(251, 113, 133, 0.1);
+  color: #fecdd3;
+}
+
+.drive-status-danger .drive-dot {
+  background: var(--danger);
+}
+
+.drive-meta {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.drive-meta div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed rgba(126, 200, 227, 0.12);
+}
+
+.drive-meta div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.drive-meta dt {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.drive-meta dd {
+  margin: 0;
+  font-size: 0.79rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.drive-file-name {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
+/* Modal */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(2, 8, 13, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  padding: clamp(1.3rem, 3vw, 1.8rem);
+}
+
+.modal-card h2 {
+  margin: 0.3rem 0 0.8rem;
+  font-size: 1.35rem;
+}
+
+.modal-card p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.modal-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.modal-summary > div {
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(3, 13, 21, 0.45);
+}
+
+.modal-summary dt {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.modal-summary dd {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.modal-summary dd.muted {
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+
 /* Footer */
 
 .site-footer {
@@ -1064,6 +1355,26 @@ tbody tr:hover {
     width: 100%;
     padding-left: 1.5rem;
   }
+
+  .header-nav-group {
+    gap: 0.45rem;
+  }
+
+  .drive-indicator {
+    padding: 0.5rem;
+  }
+
+  .drive-indicator-label {
+    display: none;
+  }
+
+  .modal-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .modal-actions .btn {
+    flex: 1;
+  }
 }
 
 @media (max-width: 460px) {
@@ -1104,6 +1415,10 @@ tbody tr:hover {
 
   .header-inner {
     gap: 0.5rem;
+  }
+
+  .drive-indicator {
+    display: none;
   }
 
   .brand-name {
